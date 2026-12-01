@@ -1,8 +1,10 @@
 # Drzewo decyzyjne i las losowy w FPGA
 
-Sprzętowy akcelerator klasyfikatora drzewiastego dla układu Zynq-7020, zaprojektowany
-w Vitis HLS. Projekt realizowany w ramach przedmiotu **Programowanie wysokopoziomowe
+Sprzętowy akcelerator klasyfikatora drzewiastego dla układu Zynq-7000 (płytka Zybo, xc7z010),
+zaprojektowany w Vitis HLS. Projekt realizowany w ramach przedmiotu **Programowanie wysokopoziomowe
 układów (ESL)**, temat 14: *Drzewo decyzyjne i las losowy w sprzęcie*, rok akademicki 2026/2027.
+
+**Autorzy:** KO, RM
 
 ---
 
@@ -86,8 +88,8 @@ po jednej zmianie:
 | **v2** | `rf_v2_forest.cpp` | las 8 drzew w architekturze v1 liczonych równolegle + głosowanie | zasoby rosnące liniowo z liczbą drzew przy niemal niezmienionym opóźnieniu |
 | **v3** | `rf_v2_forest.cpp` + `gen/b8` | wariant v2 z cechami i progami 8-bitowymi zamiast 12-bitowych | mniejsze zużycie LUT przy zachowanej dokładności |
 
-Zegar docelowy: 100 MHz, układ `xc7z020clg400-1` (Zybo Z7-20). Dla Zybo Z7-10 i starszego Zybo
-(`xc7z010clg400-1`) skrypty przyjmują inną część (patrz [Uruchomienie](#uruchomienie)).
+Zegar docelowy: 100 MHz. Wyniki uzyskano na układzie `xc7z010clg400-1` (Zybo). Skrypt HLS domyślnie
+używa tego układu; dla Zybo Z7-20 należy podać `PART=xc7z020clg400-1` (patrz [Uruchomienie](#uruchomienie)).
 
 ## Wyniki
 
@@ -112,9 +114,31 @@ drzewa: [`results/sweep.md`](results/sweep.md).
 
 ### Synteza HLS
 
-Wyniki syntezy (opóźnienie, II, LUT, FF, BRAM, DSP) są zbierane skryptem
-`python/hls_report.py` do pliku `results/hls_results.md` i zostaną uzupełnione w kolejnym
-etapie projektu.
+Układ `xc7z010clg400-1` (Zybo), zegar 10 ns, raport syntezy Vitis HLS.
+
+| wariant | opóźnienie [takty] | II [takty] | Fmax [MHz] | LUT | FF | BRAM | DSP |
+|---|---|---|---|---|---|---|---|
+| v0 | – | – | – | – | – | – | – |
+| v1 | 1 | 1 | 154,8 | 1000 | 415 | 0 | 0 |
+| v2 | – | – | – | – | – | – | – |
+| v3 | – | – | – | – | – | – | – |
+
+Pełne zestawienie generuje `python/hls_report.py` (plik `results/hls_results.md`).
+
+### Wyniki na płytce Zybo (wariant v1)
+
+| parametr | wynik |
+|---|---|
+| niezgodności układu z Pythonem | 0 / 171 |
+| niezgodności programu na ARM z Pythonem | 0 / 171 |
+| dokładność | 159 / 171 (92,98%) |
+| czas na próbkę: układ z transferem AXI4-Lite | 1595 ns |
+| czas na próbkę: to samo drzewo na ARM | 118 ns |
+
+Samo obliczenie w układzie trwa 1 takt (10 ns). Około 99% czasu zajmuje komunikacja
+przez AXI4-Lite: 12 zapisów cech, start, odpytywanie `ap_done` i odczyt wyniku. Pełne
+wykorzystanie przepustowości (II = 1) wymagałoby przesyłania wielu próbek naraz,
+np. przez AXI4-Stream z DMA.
 
 ## Struktura repozytorium
 
@@ -146,7 +170,7 @@ można było syntetyzować bez uruchamiania Pythona.
 
 ## Wymagania
 
-- AMD Vivado i Vitis HLS (wersje 2020.2–2024.x; licencja bezpłatna obejmuje Zynq-7020)
+- AMD Vivado i Vitis HLS (wersje 2020.2–2024.x; licencja bezpłatna obejmuje układy Zynq-7000)
 - Python 3.8+ z pakietami `numpy` i `scikit-learn`
 - płytka Digilent Zybo Z7-20 (lub Z7-10 / Zybo) oraz pliki płytek Digilent dla Vivado
   ([Digilent/vivado-boards](https://github.com/Digilent/vivado-boards): zawartość katalogu
@@ -180,7 +204,7 @@ vitis-run --mode hls --tcl run_hls.tcl      # Vitis 2024.1 i nowsze
 ```
 
 Zmienne środowiskowe: `VARIANTS="v0 v1"` ogranicza listę wariantów, `COSIM=0` pomija
-kosymulację, `PART=xc7z010clg400-1` wybiera układ Zybo Z7-10 / Zybo. Po syntezie:
+kosymulację, `PART=xc7z020clg400-1` wybiera układ Zybo Z7-20. Po syntezie:
 
 ```bash
 cd .. && python3 python/hls_report.py       # results/hls_results.md
@@ -244,10 +268,10 @@ wartości domyślnych (`0x43C00000`, `ap_return` = `0x10`, argument = `0x18`).
 | etap | zakres | status |
 |---|---|---|
 | 1 | model, eksport do C++, testbench, symulacja C | zakończony |
-| 2 | v0 i v1: synteza i kosymulacja | w toku |
-| 3 | v2 i v3, zestawienie taktów i zasobów | planowany |
-| 4 | implementacja w Vivado, pomiary na płytce | planowany |
-| 5 | sprawozdanie | planowany |
+| 2 | v0 i v1: synteza | v1 zakończony, v0 w toku |
+| 3 | v2 i v3, zestawienie taktów i zasobów | w toku |
+| 4 | implementacja w Vivado, pomiary na płytce | zakończony dla v1 |
+| 5 | sprawozdanie | w toku |
 
 | osoba | zakres |
 |---|---|

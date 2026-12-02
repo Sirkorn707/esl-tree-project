@@ -16,14 +16,19 @@
 #include "xil_io.h"
 #include "xil_printf.h"
 #include "xparameters.h"
-#include "xtime_l.h"
+#include "xiltimer.h"
+
+#ifndef COUNTS_PER_SECOND
+#define COUNTS_PER_SECOND XSLEEPTIMER_FREQ
+#endif
 
 #include "model.h"
 #include "test_data.h"
 
 #ifndef DT_VARIANT
-#define DT_VARIANT 1
+#define DT_VARIANT 2
 #endif
+#define DT_BASEADDR 0x40000000
 
 /* ---- adres bazowy IP (nazwa komórki w block design: "dt") ---------------- */
 #if defined(DT_BASEADDR)
@@ -99,6 +104,7 @@ static uint32_t to_ns(XTime ticks, int n) {
 }
 
 int main(void) {
+    Xil_Out32(0xF8F00208U, 0x00000001U);
     static int hw[N_TEST];
     XTime t0, t1;
     int mismatch = 0, correct = 0, sw_mismatch = 0;
@@ -112,6 +118,9 @@ int main(void) {
     for (int i = 0; i < N_TEST; i++) hw[i] = classify_hw(test_x[i]);
     XTime_GetTime(&t1);
     uint32_t ns_hw = to_ns(t1 - t0, N_TEST);
+    xil_printf("DEBUG: t0=%u, t1=%u, ticks=%u, freq=%u\r\n",
+    (unsigned)t0, (unsigned)t1,
+    (unsigned)(t1-t0), (unsigned)COUNTS_PER_SECOND);
 
     for (int i = 0; i < N_TEST; i++) {
 #if DT_VARIANT >= 2

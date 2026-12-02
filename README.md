@@ -114,31 +114,58 @@ drzewa: [`results/sweep.md`](results/sweep.md).
 
 ### Synteza HLS
 
-Układ `xc7z010clg400-1` (Zybo), zegar 10 ns, raport syntezy Vitis HLS.
+Vitis HLS 2026.1, układ `xc7z010clg400-1`, zegar 10 ns. Fmax to odwrotność szacowanego
+okresu zegara z raportu HLS, a nie wartość zmierzona.
 
-| wariant | opóźnienie [takty] | II [takty] | Fmax [MHz] | LUT | FF | BRAM | DSP |
+| wariant | opóźnienie [takty] | II [takty] | Fmax [MHz] | LUT | FF | BRAM18K | DSP |
 |---|---|---|---|---|---|---|---|
-| v0 | – | – | – | – | – | – | – |
+| v0 | 17 | 18 | 151,0 | 1031 | 831 | 2 | 0 |
 | v1 | 1 | 1 | 154,8 | 1000 | 415 | 0 | 0 |
-| v2 | – | – | – | – | – | – | – |
-| v3 | – | – | – | – | – | – | – |
+| v2 | 2 | 1 | 153,5 | 2525 | 446 | 0 | 0 |
+| v3 | 2 | 1 | 146,5 | 2387 | 334 | 0 | 0 |
 
-Pełne zestawienie generuje `python/hls_report.py` (plik `results/hls_results.md`).
+Przejście z v0 na v1 skraca opóźnienie z 17 do 1 taktu, a II z 18 do 1. Żaden wariant nie
+używa DSP; pamięć BRAM występuje tylko w wariancie sekwencyjnym v0.
 
-### Wyniki na płytce Zybo (wariant v1)
+### Implementacja Vivado
 
-| parametr | wynik |
-|---|---|
-| niezgodności układu z Pythonem | 0 / 171 |
-| niezgodności programu na ARM z Pythonem | 0 / 171 |
-| dokładność | 159 / 171 (92,98%) |
-| czas na próbkę: układ z transferem AXI4-Lite | 1595 ns |
-| czas na próbkę: to samo drzewo na ARM | 118 ns |
+Vivado 2026.1, cały projekt (blok IP + logika AXI) po rozmieszczeniu i trasowaniu.
+Wszystkie ograniczenia czasowe dla 100 MHz są spełnione.
 
-Samo obliczenie w układzie trwa 1 takt (10 ns). Około 99% czasu zajmuje komunikacja
-przez AXI4-Lite: 12 zapisów cech, start, odpytywanie `ap_done` i odczyt wyniku. Pełne
-wykorzystanie przepustowości (II = 1) wymagałoby przesyłania wielu próbek naraz,
-np. przez AXI4-Stream z DMA.
+| wariant | LUT | LUT [%] | FF | FF [%] | BRAM18K | DSP | WNS [ns] |
+|---|---|---|---|---|---|---|---|
+| v0 | 915 | 5,20 | 1279 | 3,63 | 1 | 0 | 2,078 |
+| v1 | 763 | 4,34 | 878 | 2,49 | 0 | 0 | 3,386 |
+| v2 | 1008 | 5,73 | 909 | 2,58 | 0 | 0 | 3,256 |
+| v3 | 782 | 4,44 | 796 | 2,26 | 0 | 0 | 3,909 |
+
+### Pomiary na płytce Zybo
+
+Wszystkie warianty uruchomiono na płytce (program `zybo/dt_host.c`, wyniki z UART).
+
+| parametr | v0 | v1 | v2 | v3 |
+|---|---|---|---|---|
+| niezgodności układu z Pythonem | 0 / 171 | 0 / 171 | 0 / 171 | 0 / 171 |
+| poprawne klasyfikacje | 159 / 171 | 159 / 171 | 159 / 171 | 159 / 171 |
+| słowa AXI4-Lite na próbkę | 12 | 12 | 12 | 8 |
+| czas układu z transferem wg programu [ns/próbkę] | 1633 | 1595 | 1595 | 1263 |
+| czas drzewa na ARM wg programu [ns/próbkę] | 118 | 118 | 118 | 116 |
+| przyrost licznika dla 171 próbek (325 MHz) | 363 219 | 354 707 | 354 761 | 280 851 |
+
+Czas układu obejmuje pakowanie cech, zapisy AXI4-Lite, start, odpytywanie `ap_done`
+i odczyt wyniku; samo obliczenie w v1 to 1 takt (10 ns), więc dominuje komunikacja.
+Wariant v3 jest najszybszy, bo przesyła 8 zamiast 12 słów. Pełne wykorzystanie II = 1
+wymagałoby przesyłania wielu próbek naraz (np. AXI4-Stream z DMA).
+
+**Uwaga do czasów bezwzględnych:** przeliczenie surowego przyrostu licznika
+(ΔN / (325 MHz · 171)) daje wartości ok. 4 razy większe niż wypisane przez program
+(np. v1: 6382 ns zamiast 1595 ns). Przyczyna nie została jeszcze ustalona, dlatego
+czasy bezwzględne należy traktować jako niezweryfikowane. Porównanie względne wariantów
+jest spójne z przyrostami licznika. Czas na ARM dotyczy pojedynczego drzewa (także dla v2
+i v3), program skompilowano z `-O0`.
+
+Pełne zestawienie: [`Wyniki_ESL_ZYBO.xlsx`](Wyniki_ESL_ZYBO.xlsx), opis i analiza:
+[`Final_Sprawozdanie.docx`](Final_Sprawozdanie.docx).
 
 ## Struktura repozytorium
 
@@ -161,8 +188,11 @@ np. przez AXI4-Stream z DMA.
 │   └── build_bd.tcl        projekt blokowy Zynq + IP, bitstream
 ├── zybo/
 │   └── dt_host.c           program hosta bare-metal na Zybo (Vitis)
-└── results/
-    └── sweep.md            dokładność a szerokość cech i głębokość drzewa
+├── results/
+│   ├── sweep.md            dokładność a szerokość cech i głębokość drzewa
+│   └── hls_results.md      zestawienie wyników syntezy HLS
+├── Final_Sprawozdanie.docx sprawozdanie z projektu
+└── Wyniki_ESL_ZYBO.xlsx    komplet wyników: HLS, Vivado, pomiary na płytce
 ```
 
 Pliki w `gen/` są generowane przez `train_export.py` i dołączone do repozytorium, aby kod HLS
@@ -170,7 +200,8 @@ można było syntetyzować bez uruchamiania Pythona.
 
 ## Wymagania
 
-- AMD Vivado i Vitis HLS (wersje 2020.2–2024.x; licencja bezpłatna obejmuje układy Zynq-7000)
+- AMD Vivado i Vitis HLS (wyniki uzyskano w wersji 2026.1; skrypty obsługują wersje od 2020.2;
+  licencja bezpłatna obejmuje układy Zynq-7000)
 - Python 3.8+ z pakietami `numpy` i `scikit-learn`
 - płytka Digilent Zybo Z7-20 (lub Z7-10 / Zybo) oraz pliki płytek Digilent dla Vivado
   ([Digilent/vivado-boards](https://github.com/Digilent/vivado-boards): zawartość katalogu
@@ -200,7 +231,7 @@ Parametry: `--dataset`, `--depth`, `--trees`, `--forest-depth`, `--bits`, `--see
 ```bash
 cd hls
 vitis_hls -f run_hls.tcl                    # Vitis HLS 2020.2–2023.2
-vitis-run --mode hls --tcl run_hls.tcl      # Vitis 2024.1 i nowsze
+vitis-run --mode hls --tcl run_hls.tcl      # Vitis 2024.1 i nowsze (w tym 2026.1)
 ```
 
 Zmienne środowiskowe: `VARIANTS="v0 v1"` ogranicza listę wariantów, `COSIM=0` pomija
@@ -268,10 +299,10 @@ wartości domyślnych (`0x43C00000`, `ap_return` = `0x10`, argument = `0x18`).
 | etap | zakres | status |
 |---|---|---|
 | 1 | model, eksport do C++, testbench, symulacja C | zakończony |
-| 2 | v0 i v1: synteza | v1 zakończony, v0 w toku |
-| 3 | v2 i v3, zestawienie taktów i zasobów | w toku |
-| 4 | implementacja w Vivado, pomiary na płytce | zakończony dla v1 |
-| 5 | sprawozdanie | w toku |
+| 2 | v0 i v1: synteza | zakończony |
+| 3 | v2 i v3, zestawienie taktów i zasobów | zakończony |
+| 4 | implementacja w Vivado, pomiary na płytce | zakończony (v0–v3) |
+| 5 | sprawozdanie | zakończony |
 
 | osoba | zakres |
 |---|---|

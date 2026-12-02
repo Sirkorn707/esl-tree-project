@@ -52,7 +52,8 @@ def main():
         rows.append(f"| {v} | {DESC[v]} | {lat} | {ii} | {clk} | {res['LUT']} | {res['FF']} | "
                     f"{res['BRAM_18K']} | {res['DSP']} | {acc} |")
 
-    out = ["# Wyniki syntezy HLS (xc7z020, zegar 10 ns)\n",
+    part = os.environ.get("PART", "xc7z010clg400-1")
+    out = [f"# Wyniki syntezy HLS ({part}, zegar 10 ns)\n",
            "| wariant | opis | opóźnienie [takty] | II [takty] | okres zegara [ns] | LUT | FF | BRAM18K | DSP | dokładność |",
            "|---|---|---|---|---|---|---|---|---|---|"] + rows
     os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)

@@ -1,11 +1,13 @@
 # Drzewo decyzyjne i las losowy w FPGA
 
+**Polski** · [English](README.en.md)
+
 Sprzętowy akcelerator klasyfikatora drzewiastego (drzewo decyzyjne i las losowy) dla układu
 Zynq-7000, zaprojektowany w Vitis HLS i zweryfikowany na płytce Digilent Zybo (`xc7z010clg400-1`).
 Projekt zrealizowany w ramach przedmiotu **Programowanie wysokopoziomowe układów (ESL)**,
 temat 14: *Drzewo decyzyjne i las losowy w sprzęcie*, rok akademicki 2026/2027.
 
-**Autorzy:** KO, RM · **Sprawozdanie:** [PDF](docs/Sprawozdanie.pdf) · [DOCX](docs/Sprawozdanie.docx) ·
+**Autorzy:** KO, RM · **Sprawozdanie:** [PDF](docs/Sprawozdanie.pdf) ·
 **Komplet wyników:** [XLSX](docs/Wyniki_ESL_ZYBO.xlsx)
 
 ## Najważniejsze wyniki
@@ -30,6 +32,7 @@ temat 14: *Drzewo decyzyjne i las losowy w sprzęcie*, rok akademicki 2026/2027.
 7. [Wymagania](#wymagania)
 8. [Uruchomienie](#uruchomienie)
 9. [Podział pracy](#podział-pracy)
+10. [Licencja](#licencja)
 
 ## Cel projektu
 
@@ -192,7 +195,6 @@ program skompilowano z `-O0`.
 │   └── hls_results.md      zestawienie wyników syntezy HLS
 └── docs/
     ├── Sprawozdanie.pdf    sprawozdanie z projektu
-    ├── Sprawozdanie.docx   sprawozdanie (wersja edytowalna)
     └── Wyniki_ESL_ZYBO.xlsx  komplet wyników: HLS, Vivado, pomiary na płytce
 ```
 
@@ -298,3 +300,7 @@ TEST OK
 | RM | implementacja sprzętowa: synteza HLS, projekt w Vivado, analiza zasobów i czasu |
 
 Wyniki, sprawozdanie i prezentację przygotowano wspólnie.
+
+## Licencja
+
+Projekt udostępniono na licencji [MIT](LICENSE).
